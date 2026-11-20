@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Tuesday after ClinVar's Monday release; GitHub schedules use UTC.
-    - cron: '23 10 * * 2'
+    # First day of each month; GitHub schedules use UTC.
+    - cron: '23 10 1 * *'
   workflow_dispatch:
     inputs:
       refresh_data:
@@ -45,7 +45,7 @@ jobs:
         run: python3 -m pip install matplotlib==3.11.2
       - name: Refresh official clinical sources
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
-        run: python3 scripts/refresh_weekly.py --work-dir "$RUNNER_TEMP/clinical-refresh"
+        run: python3 scripts/refresh_clinical.py --work-dir "$RUNNER_TEMP/clinical-refresh"
       - name: Check interface and settings
         run: node --test tests/*.test.mjs
       - name: Verify imported evidence
@@ -57,14 +57,14 @@ jobs:
           python3 tests/test_dominant.py
       - name: Build website
         run: python3 scripts/prepare_hosting.py
-      - name: Save validated weekly snapshot
+      - name: Save validated monthly snapshot
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dist data_sources
           if ! git diff --cached --quiet; then
-            git commit -m "Refresh weekly ClinGen and ClinVar evidence"
+            git commit -m "Refresh monthly ClinGen and ClinVar evidence"
             git push origin HEAD:main
           fi
       - name: Configure Pages

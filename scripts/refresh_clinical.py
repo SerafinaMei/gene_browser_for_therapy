@@ -1,4 +1,4 @@
-"""Refresh official ClinGen validity and ClinVar counts for the weekly Pages build.
+"""Refresh official ClinGen validity and ClinVar counts for the monthly Pages build.
 
 A failed refresh exits nonzero; the Actions job must validate before committing
 or deploying. OMIM, dosage, targeting and population-cohort inputs retain their
@@ -88,7 +88,7 @@ def refresh_summary(work_dir):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--work-dir', type=Path, default=Path(tempfile.gettempdir()) / 'dnd-weekly')
+    parser.add_argument('--work-dir', type=Path, default=Path(tempfile.gettempdir()) / 'dnd-clinical-refresh')
     parser.add_argument('--xml', type=Path, help='Use an already downloaded, checksum-verified weekly VCV XML')
     args = parser.parse_args()
     args.work_dir.mkdir(parents=True, exist_ok=True)
@@ -108,10 +108,12 @@ def main():
             if refreshed['date'] < previous_dates[refreshed['id']]:
                 raise ValueError(f"Source release moved backwards: {refreshed['id']}")
     subprocess.run([sys.executable, str(ROOT / 'scripts/refresh_population_comparison.py')], check=True)
-    manifest['weekly_refresh'] = dict(checked_at=datetime.now(timezone.utc).isoformat(), schedule_utc='23 10 * * 2',
+    manifest.pop('weekly_refresh', None)
+    manifest['data_refresh'] = dict(checked_at=datetime.now(timezone.utc).isoformat(), schedule_utc='23 10 1 * *',
+                                    schedule_label='Monthly on the 1st at 10:23 UTC',
                                     sources=['validity', 'clinvar_current', 'dominant_current'])
     refresh_dominant.save(DATA / 'manifest.json', manifest)
-    print('Weekly refresh complete. Validate before publishing.', flush=True)
+    print('Clinical refresh complete. Validate before publishing.', flush=True)
 
 
 if __name__ == '__main__':

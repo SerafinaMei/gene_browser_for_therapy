@@ -66,9 +66,9 @@ python3 tests/test_omim.py
 
 The importer joins by gene MIM ID and preserves disease MIM IDs and OMIM qualifiers separately. Source dates remain in Data sources; panel subtitles are omitted throughout the interface.
 
-## Weekly clinical refresh
+## Monthly clinical refresh
 
-The Pages workflow refreshes clinical data each **Tuesday at 10:23 UTC** (2:23 am Pacific standard time, 3:23 am Pacific daylight time). GitHub may delay scheduled jobs. The schedule becomes active once the workflow is pushed to the repository's default `main` branch. **Actions > Deploy gene browser > Run workflow** also refreshes by default; uncheck **Refresh ClinGen and ClinVar before publishing** to deploy the committed snapshot only.
+The Pages workflow refreshes clinical data on the **1st of each month at 10:23 UTC** (2:23 am Pacific standard time, 3:23 am Pacific daylight time). GitHub may delay scheduled jobs. The schedule becomes active once the workflow is pushed to the repository's default `main` branch. **Actions > Deploy gene browser > Run workflow** also refreshes by default; uncheck **Refresh ClinGen and ClinVar before publishing** to deploy the committed snapshot only.
 
 The refresh downloads the official ClinGen gene–disease validity export, ClinVar gene summary, and complete weekly ClinVar VCV XML. It verifies the XML checksum, rejects incomplete/stale inputs, rebuilds current dominant P/LP counts, then runs the tests and hosting build. Only successful validation permits a snapshot commit and deployment. A refresh failure leaves the live site on its last successful release; check the failed Actions run for details. GitHub can disable schedules on public repositories after 60 days without activity; re-enable the workflow in Actions if needed.
 
@@ -80,8 +80,10 @@ To run the same refresh locally (several GB of downloads and temporary disk spac
 
 ```sh
 python3 -m pip install matplotlib==3.11.2
-python3 scripts/refresh_weekly.py
+python3 scripts/refresh_clinical.py
 python3 tests/test_dominant.py
 ```
 
 The complete VCV XML stays in the temporary work directory and is not committed or served. The repository stores only the relevant per-gene assessments and source hashes. Workflow commits use the repository's `GITHUB_TOKEN`; no personal token is needed. Repository rules must permit these snapshot commits to `main`. Because successful refreshes commit updated snapshots, fetch and pull `main` before pushing later local edits.
+
+The website footer shows **Last refreshed** for the published clinical dataset. The same timestamp, monthly schedule and a **Refresh history** link appear under Data sources. After a successful refresh and deployment, reload the website to see the new timestamp. A normal site-only deployment does not change the data-refresh date; a failed refresh leaves the previous date visible. Source release dates remain separate.

@@ -32,7 +32,7 @@ The footer is “Test version.” The requested generic evidence paragraph and o
 
 **D&D membership** is displayed as Yes/No under Dosage and constraint. It reports membership in the supplied 593-gene set, not a new biological classification. The definition links to [Ramey et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC13042096/), which describes dominant and dispensable disease alleles as potential targets for allele-specific inactivation while preserving a functional copy. No means absent from this supplied set.
 
-**Variants:** current headline totals come from the official ClinVar gene summary; its date and hash appear in Data sources. `Total_alleles` counts distinct alleles in or overlapping a gene, separately from submissions. The weekly pipeline independently derives the dominant P/LP mapped subset described below. Historical D&D counts remain under Additional counts. Counts from different snapshots or inclusion rules are not used to calculate a dominant fraction.
+**Variants:** current headline totals come from the official ClinVar gene summary; its date and hash appear in Data sources. `Total_alleles` counts distinct alleles in or overlapping a gene, separately from submissions. The monthly pipeline independently derives the dominant P/LP mapped subset described below. Historical D&D counts remain under Additional counts. Counts from different snapshots or inclusion rules are not used to calculate a dominant fraction.
 
 **Record downloads:** the separate local `haplo_prelim_pipeline/data/ClinVar/variant_summary.txt` supplies GRCh38 variant records matched by NCBI Gene ID. Its snapshot date is unspecified, and downloaded record counts may differ from the dated ClinVar summary above. All source columns are retained. These historical GRCh38 records are separate from the current Dominant assessment download. Available records cover 19,930 genes. Exported text that could be interpreted as a spreadsheet formula is prefixed with an apostrophe.
 
@@ -99,9 +99,9 @@ The import maps 17,660 browser genes to OMIM entries; 5,127 have phenotype relat
 The join audit records fallback assignments, any identifier conflicts and unmatched phenotype-bearing MIM entries. Many unmatched entries describe loci, intervals or syndromes without a specific gene assignment. Genes matched to an entry with no phenotype record are distinguished from genes without an imported entry. OMIM qualifiers (`?`, `{}`, `[]`), inheritance strings, cytogenetic locations and mapping keys are preserved exactly. Source dates remain available in Data sources.
 
 
-## Weekly dominant-variant refresh
+## Monthly dominant-variant refresh
 
-`scripts/refresh_weekly.py` refreshes ClinGen validity, ClinVar gene totals and the complete weekly ClinVar VCV XML before publishing. The release is streamed from gzip, checked against NCBI's MD5, and recorded with SHA-256 and release date. The job fails on incomplete releases, unexpected schemas, stale dates, unmapped ClinGen assertions or conflicting gene-summary records. The live site is replaced only after the data checks, interface tests and hosting build pass.
+`scripts/refresh_clinical.py` refreshes ClinGen validity, ClinVar gene totals and the complete weekly ClinVar VCV XML before publishing. The release is streamed from gzip, checked against NCBI's MD5, and recorded with SHA-256 and release date. The job fails on incomplete releases, unexpected schemas, stale dates, unmapped ClinGen assertions or conflicting gene-summary records. The live site is replaced only after the data checks, interface tests and hosting build pass.
 
 The dominant count is a conservative, reproducible subset:
 

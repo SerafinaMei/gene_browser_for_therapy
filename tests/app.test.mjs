@@ -271,3 +271,21 @@ test('current dominant counts and dated assessment downloads render independentl
   assert.match(html,/Historical dominant P\/LP variants/);
   assert.match(html,/P\/LP variants with unresolved inheritance/);
 });
+
+
+test('published refresh status uses the saved data timestamp and shows monthly history',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../dist/data/manifest.json',import.meta.url),'utf8'));
+  assert.equal(manifest.data_refresh.schedule_utc,'23 10 1 * *');
+  const saved=new Date(manifest.data_refresh.checked_at);
+  const expected=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'}).format(saved)+' UTC';
+  assert.equal(elements.get('#refresh-status').textContent,'Last refreshed: '+expected);
+  assert.equal(elements.get('#refresh-status').hidden,false);
+  const html=await route('#view=sources');
+  assert.ok(html.includes(expected));
+  assert.match(html,/Monthly on the 1st at 10:23 UTC/);
+  assert.match(html,/actions\/workflows\/pages.yml/);
+  assert.match(html,/Refresh history/);
+  const report=await route('#gene=MYH7&tab=population');
+  assert.match(report,/original figure ↗/);
+  assert.doesNotMatch(report,/Figure 5A ↗/);
+});
