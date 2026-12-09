@@ -206,16 +206,15 @@ test('current ClinGen SPTLC1 associations render from the refreshed snapshot',as
 });
 
 
-test('population coverage loads on search, switches strategies and preserves missing results',async()=>{
+test('population coverage uses the paper analysis and switches editing strategies',async()=>{
   const html=await route('#gene=MYH7');
-  for(const text of ['Population coverage','5,008 haplotypes','24.1%','66.8%','MYH7-indels-current.svg','MYH7-indels-current.csv.gz'])assert.ok(html.includes(text),text);
-  assert.match(await route('#gene=MYH7&tab=population'),/population-strategy/);
+  for(const text of ['Population coverage','5,008 haplotypes','24.1%','66.8%','MYH7-indels.svg'])assert.ok(html.includes(text),text);
+  const population=await route('#gene=MYH7&tab=population');
+  assert.match(population,/population-strategy/);
+  assert.doesNotMatch(population,/population-baseline|Current ClinVar subset|Original analysis/);
   document.querySelector('#population-strategy').value='indels';
-  documentEvents.change({target:{id:'population-baseline',value:'original'}});
   assert.match(elements.get('#population-results').innerHTML,/MYH7-indels.svg/);
   assert.match(elements.get('#population-results').innerHTML,/149 dominant disease alleles/);
-  documentEvents.change({target:{id:'population-baseline',value:'current'}});
-  assert.match(elements.get('#population-results').innerHTML,/MYH7-indels-current.svg/);
   documentEvents.change({target:{id:'population-strategy',value:'excision'}});
   const changed=elements.get('#population-results').innerHTML;
   assert.match(changed,/MYH7-excision.svg/);
