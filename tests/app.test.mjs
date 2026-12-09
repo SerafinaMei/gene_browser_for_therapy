@@ -261,15 +261,16 @@ test('report headings have no small subtitles or middle-dot separators',async()=
   for(const page of ['sources','browse'])assert.doesNotMatch(await route('#view='+page),/·|class="subheading"/);
 });
 
-test('current dominant counts and dated assessment downloads render independently of paper counts',async()=>{
-  const snapshot=JSON.parse(await readFile(new URL('../dist/data/dominant-M.json',import.meta.url),'utf8')).MYH7.dominant_current;
+test('variant counts keep the paper dominant count and remove confusing alternate counts',async()=>{
   const html=await route('#gene=MYH7&tab=variants');
-  assert.match(html,/Dominant P\/LP variants \(mapped subset\)/);
-  assert.ok(html.includes(snapshot.date));
-  assert.ok(html.includes(`>${snapshot.count.toLocaleString('en-US')}<`));
-  assert.ok(html.includes(snapshot.export.path));
-  assert.match(html,/Historical dominant P\/LP variants/);
-  assert.match(html,/P\/LP variants with unresolved inheritance/);
+  assert.match(html,/Dominant variants in the paper/);
+  assert.match(html,/ClinVar pathogenic variants matched to autosomal dominant disease entries in OMIM/);
+  assert.match(html,/paper methods/);
+  assert.doesNotMatch(html,/Current ClinVar-derived assessment|Current mapped dominant|unresolved inheritance|Historical dominant|ClinVar submissions|Dominant missense|Dominant nonsense|ClinVar-OMIM dominant count/);
+  const fus=JSON.parse(await readFile(new URL('../dist/data/genes-F.json',import.meta.url),'utf8')).FUS;
+  assert.equal(fus.legacy_dominant_count,25);
+  const fusHtml=await route('#gene=FUS&tab=variants');
+  assert.ok(fusHtml.includes(`>${fus.legacy_dominant_count}<`));
 });
 
 

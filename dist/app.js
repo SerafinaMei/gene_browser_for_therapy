@@ -93,7 +93,7 @@ function overview(g) {
     ${populationPanel(g)}
     ${pmp(g)}
     <div class="two-col">
-      ${panel('Variant counts', '', `<div class="panel-body">${stat('Total ClinVar variants', g.clinvar?.Total_alleles)}${stat('Dominant P/LP variants (mapped subset)', g.dominant_current?.count)}</div>`, '', more('variants', 'Count definitions'))}
+      ${panel('Variant counts', '', `<div class="panel-body">${stat('Total ClinVar variants', g.clinvar?.Total_alleles)}${stat('Paper-reported dominant variants', g.legacy_dominant_count)}</div>`, '', more('variants', 'Count definitions'))}
       ${strategySummary(g)}
     </div>
     ${g.mouse_current ? currentMouseSummary(g) : panel('IMPC Mouse phenotypes', 'Results for mapped mouse homologs from IMPC / MGI.', m ? `<div class="panel-body">${stat('Heterozygous test results (successful analyses)', m.het_rows)}${stat('Statistically significant results', m.het_significant_rows)}${stat('Distinct parameters tested', m.het_parameters_tested)}</div>` : '<div class="empty">No mouse summary is available for this gene in the included datasets.</div>', 'Counts refer to test results, not individual animals.', more('mouse', 'Mouse details'))}`;
@@ -220,26 +220,17 @@ function strategySummary(g) {
 }
 
 function variants(g) {
-  const d = g.dnd || {}, c = g.clinvar || {};
+  const c = g.clinvar || {};
   const counts = [
-    ['Total ClinVar variants', c.Total_alleles, 'Distinct alleles in or overlapping the gene', g.clinvar_date || '2026-10-24'],
-    ['ClinVar pathogenic / likely pathogenic variants', c.Alleles_reported_Pathogenic_Likely_pathogenic, 'Excludes overlapping structural variants', g.clinvar_date || '2026-10-24'],
-    ['Dominant P/LP variants (mapped subset)', g.dominant_current?.count, 'P/LP alleles with assertion criteria and resolved dominant inheritance', g.dominant_current?.date || 'Not available']
-  ];
-  const extraCounts = [
-    ['P/LP variants with unresolved inheritance', g.dominant_current?.unresolved, 'Excluded from the dominant subset', g.dominant_current?.date || 'Not available'],
-    ['Historical dominant P/LP variants', d.dominant_plp_mutations, 'D&D reference dataset', '2025-12-23'],
-    ['ClinVar submissions', c.Total_submissions, 'Multiple submissions can describe one variant', g.clinvar_date || '2026-10-24'],
-    ['Dominant missense P/LP variants', d.dominant_mis_plp_mutations, 'D&D dataset', '2025-12-23'],
-    ['Dominant nonsense P/LP variants', d.dominant_ns_plp_mutations, 'D&D dataset', '2025-12-23'],
-    ['Total P/LP variants in the D&D dataset', d.total_plp, 'All inheritance modes', '2025-12-23'],
-    ['ClinVar-OMIM dominant count', g.legacy_dominant_count, 'Separate source; inclusion rules unspecified', 'Unspecified']
+    ['Total ClinVar alleles', c.Total_alleles, 'Distinct alleles in or overlapping this gene', g.clinvar_date || '2026-10-24'],
+    ['ClinVar P/LP alleles', c.Alleles_reported_Pathogenic_Likely_pathogenic, 'ClinVar summary count; overlapping structural variants excluded', g.clinvar_date || '2026-10-24'],
+    ['Dominant variants in the paper', g.legacy_dominant_count, `ClinVar pathogenic variants matched to autosomal dominant disease entries in OMIM; ${ext('https://pmc.ncbi.nlm.nih.gov/articles/PMC13042096/','paper methods')}`, 'Paper']
   ];
   const countTable = rows => `<div class="table-scroll"><table class="variant-count-table"><thead><tr><th>Measure</th><th>Count</th><th>Definition</th><th>Source date</th></tr></thead><tbody>${rows.map(([label,n,definition,date]) => `<tr><td>${label}</td><td>${value(n)}</td><td>${definition}</td><td>${date}</td></tr>`).join('')}</tbody></table></div>`;
   const exportInfo = g.clinvar_export;
   const exportNote = exportInfo ? `<p class="hint">CSV: ${fmt(exportInfo.alleles)} GRCh38 alleles; snapshot date unspecified.</p>` : '<p class="hint">No individual ClinVar records are available in the local export for this gene.</p>';
-  return panel('ClinVar variants', '', countTable(counts) + `<details class="additional-counts"><summary>Additional counts</summary>${countTable(extraCounts)}</details>`,
-    `<p>P/LP: pathogenic or likely pathogenic.</p>${exportNote}<div class="download-row">${downloadButton(exportInfo, 'ClinVar variants', `${g.symbol}-clinvar-GRCh38.csv`)}${downloadButton(g.dominant_current?.export, 'Dominant assessment', `${g.symbol}-dominant-assessment.csv`)}${sourceLink('dominant_current','Dominant count method')}${sourceLink(g.clinvar_date?'clinvar_current':'clinvar', 'Count source')}${exportInfo ? sourceLink('clinvar_variants', 'Download source') : ''}</div>`)
+  return panel('ClinVar variants', '', countTable(counts),
+    `<p>P/LP: pathogenic or likely pathogenic.</p>${exportNote}<div class="download-row">${downloadButton(exportInfo, 'ClinVar variants', `${g.symbol}-clinvar-GRCh38.csv`)}${sourceLink('dominant_legacy','Paper methods')}${sourceLink(g.clinvar_date?'clinvar_current':'clinvar', 'ClinVar source')}${exportInfo ? sourceLink('clinvar_variants', 'Download source') : ''}</div>`)
     + strategyPanel(g)
     + cellLinePanel(g);
 }

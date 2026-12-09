@@ -168,8 +168,8 @@ def main():
             unique_record(g, 'dnd', {k:v for k,v in r.items() if k not in ignored}, 'dnd')
     dictionary = {r['Column Name']: r['Description'] for r in sheet(p, 'Column_Descriptions')}
 
-    p = source('dominant_legacy', 'DnD_project/data/ClinVar_Omim_dom_annot_reduced_cols.csv', 'Legacy ClinVar–OMIM dominant counts',
-               'Original dominant_mutation_count retained separately; source snapshot date and per-variant inclusion rules are unavailable. Do not combine with the D&D workbook dominant P/LP count.')
+    p = source('dominant_legacy', 'DnD_project/data/ClinVar_Omim_dom_annot_reduced_cols.csv', 'Paper-reported ClinVar–OMIM dominant counts',
+               'Paper-reported dominant_mutation_count, including FUS = 25. The supplied reduced file does not encode the source snapshot date or per-variant inclusion rules. Kept separate from current ClinVar-based reassessments.')
     for r in table(p):
         g = gene(symbol=r['gene'])
         if g:
@@ -291,7 +291,7 @@ def main():
                     notes=['No single probability of haplosufficiency is calculated.',
                            'ClinGen %HI is a percentile rank. Collins pHaplo is a probability of haploinsufficiency.',
                            'No evidence (HI=0) is not evidence of haplosufficiency.',
-                           'Dominant variants are the supplied D&D dominant P/LP subset; all-class dominant counts are unavailable.',
+                           'Paper-reported ClinVar–OMIM dominant counts are kept separate from current ClinVar-based reassessments.',
                            'Targeting counts describe research eligibility, not validated therapeutic efficacy.',
                            'Mouse counts are unique successful statistical rows, not individual animals or human clinical observations.'])
     (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2))
