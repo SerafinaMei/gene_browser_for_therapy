@@ -93,7 +93,7 @@ function overview(g) {
     ${populationPanel(g)}
     ${pmp(g)}
     <div class="two-col">
-      ${panel('Variant counts', '', `<div class="panel-body">${stat('Total ClinVar variants', g.clinvar?.Total_alleles)}${stat('Paper-reported dominant variants', g.legacy_dominant_count)}</div>`, '', more('variants', 'Count definitions'))}
+      ${panel('Variant counts', '', `<div class="panel-body">${stat('Total ClinVar variants', g.clinvar?.Total_alleles)}${present(g.legacy_dominant_count)?stat('Paper-reported dominant variants',g.legacy_dominant_count):stat('ClinVar/OMIM dominant P/LP variants',g.dominant_current?.count)}</div>`, '', more('variants', 'Count definitions'))}
       ${strategySummary(g)}
     </div>
     ${g.mouse_current ? currentMouseSummary(g) : panel('IMPC Mouse phenotypes', 'Results for mapped mouse homologs from IMPC / MGI.', m ? `<div class="panel-body">${stat('Heterozygous test results (successful analyses)', m.het_rows)}${stat('Statistically significant results', m.het_significant_rows)}${stat('Distinct parameters tested', m.het_parameters_tested)}</div>` : '<div class="empty">No mouse summary is available for this gene in the included datasets.</div>', 'Counts refer to test results, not individual animals.', more('mouse', 'Mouse details'))}`;
@@ -144,12 +144,11 @@ function cellLineTable(scope) {
 }
 
 function cellLinePanel(g) {
-  if(g.pipeline_targets && g.genome_targets?.source_id==='sptlc_tracks')return publishedCellLinePanel(g)+genomeCellPanel({...g,genome_targets:g.pipeline_targets});
-  if(g.pipeline_targets)return genomeCellPanel({...g,genome_targets:g.pipeline_targets})+`<details class="additional-counts"><summary>Published-track overlaps and earlier selected-guide datasets</summary>${publishedCellLinePanel(g)}</details>`;
+  if(g.pipeline_targets)return genomeCellPanel({...g,genome_targets:g.pipeline_targets});
   return publishedCellLinePanel(g);
 }
 function publishedCellLinePanel(g) {
-  if (g.genome_targets) return genomeCellPanel(g) + (g.targeting || g.expanded_targeting ? `<details class="additional-counts"><summary>Earlier selected-guide dataset</summary>${legacyCellLinePanel(g)}</details>` : '');
+  if (g.genome_targets) return genomeCellPanel(g);
   return legacyCellLinePanel(g);
 }
 function legacyCellLinePanel(g) {
@@ -195,19 +194,17 @@ function strategyContent(g, dataset) {
 }
 
 function strategyPanel(g) {
-  if(g.pipeline_targets && g.genome_targets?.source_id==='sptlc_tracks')return publishedStrategyPanel(g)+genomeTargetPanel({...g,genome_targets:g.pipeline_targets});
-  if(g.pipeline_targets)return genomeTargetPanel({...g,genome_targets:g.pipeline_targets})+`<details class="additional-counts"><summary>Published tracks and earlier pipeline results</summary>${publishedStrategyPanel(g)}</details>`;
+  if(g.pipeline_targets)return genomeTargetPanel({...g,genome_targets:g.pipeline_targets});
   return publishedStrategyPanel(g);
 }
 function publishedStrategyPanel(g) {
-  if (g.genome_targets) return genomeTargetPanel(g) + (g.other_genome_targets ? `<details class="additional-counts"><summary>Separate all-protein-coding track</summary>${genomeTargetPanel({...g,genome_targets:g.other_genome_targets})}${genomeCellPanel({...g,genome_targets:g.other_genome_targets})}</details>` : '') + (g.dnd || g.strategy_screen ? `<details class="additional-counts"><summary>Earlier pipeline strategy results</summary>${legacyStrategyPanel(g)}</details>` : '');
+  if (g.genome_targets) return genomeTargetPanel(g);
   return legacyStrategyPanel(g);
 }
 function legacyStrategyPanel(g) {
   if (!g.dnd && !g.strategy_screen) return panel('Targeting strategies', '', `<div class="empty">${esc(g.symbol)} was not included in the available targeting runs. Targetability has not been assessed here.</div>`);
   const dataset = g.dnd ? 'reference' : 'expanded';
-  const controls = g.dnd && g.strategy_screen ? '<div class="panel-controls"><label for="strategy-dataset">Dataset</label><select id="strategy-dataset"><option value="reference">D&D reference</option><option value="expanded">Expanded indel/splice screen</option></select></div>' : '';
-  return panel('Targeting strategies', '', `${controls}<div id="strategy-results">${strategyContent(g,dataset)}</div>`);
+  return panel('Targeting strategies', '', `<div id="strategy-results">${strategyContent(g,dataset)}</div>`);
 }
 
 function strategySummary(g) {
@@ -223,14 +220,14 @@ function variants(g) {
   const c = g.clinvar || {};
   const counts = [
     ['Total ClinVar alleles', c.Total_alleles, 'Distinct alleles in or overlapping this gene', g.clinvar_date || '2026-10-24'],
-    ['ClinVar P/LP alleles', c.Alleles_reported_Pathogenic_Likely_pathogenic, 'ClinVar summary count; overlapping structural variants excluded', g.clinvar_date || '2026-10-24'],
-    ['Dominant variants in the paper', g.legacy_dominant_count, `ClinVar pathogenic variants matched to autosomal dominant disease entries in OMIM; ${ext('https://pmc.ncbi.nlm.nih.gov/articles/PMC13042096/','paper methods')}`, 'Paper']
+    ['ClinVar P/LP alleles', c.Alleles_reported_Pathogenic_Likely_pathogenic, 'ClinVar summary count; overlapping structural variants excluded', g.clinvar_date || '2026-10-24']
   ];
+  if (present(g.legacy_dominant_count)) counts.push(['Dominant variants reported in the paper', g.legacy_dominant_count, 'ClinVar pathogenic/likely pathogenic variants matched to autosomal dominant disease entries in OMIM', '-']);
+  else if (present(g.dominant_current?.count)) counts.push(['ClinVar/OMIM dominant P/LP variants', g.dominant_current.count, 'Current distinct ClinVar P/LP alleles linked to autosomal dominant conditions using ClinVar and OMIM annotations', g.dominant_current.date || '-']);
   const countTable = rows => `<div class="table-scroll"><table class="variant-count-table"><thead><tr><th>Measure</th><th>Count</th><th>Definition</th><th>Source date</th></tr></thead><tbody>${rows.map(([label,n,definition,date]) => `<tr><td>${label}</td><td>${value(n)}</td><td>${definition}</td><td>${date}</td></tr>`).join('')}</tbody></table></div>`;
   const exportInfo = g.clinvar_export;
-  const exportNote = exportInfo ? `<p class="hint">CSV: ${fmt(exportInfo.alleles)} GRCh38 alleles; snapshot date unspecified.</p>` : '<p class="hint">No individual ClinVar records are available in the local export for this gene.</p>';
   return panel('ClinVar variants', '', countTable(counts),
-    `<p>P/LP: pathogenic or likely pathogenic.</p>${exportNote}<div class="download-row">${downloadButton(exportInfo, 'ClinVar variants', `${g.symbol}-clinvar-GRCh38.csv`)}${sourceLink('dominant_legacy','Paper methods')}${sourceLink(g.clinvar_date?'clinvar_current':'clinvar', 'ClinVar source')}${exportInfo ? sourceLink('clinvar_variants', 'Download source') : ''}</div>`)
+    `<p>P/LP: pathogenic or likely pathogenic.</p><div class="download-row">${downloadButton(exportInfo, 'ClinVar variants', `${g.symbol}-clinvar-GRCh38.csv`)}${sourceLink(g.clinvar_date?'clinvar_current':'clinvar', 'ClinVar source')}${exportInfo ? sourceLink('clinvar_variants', 'Download source') : ''}</div>`)
     + strategyPanel(g)
     + cellLinePanel(g);
 }
@@ -269,7 +266,9 @@ function genomeTargetPanel(g) {
 function genomeCellPanel(g) {
   const t=g.genome_targets;
   if(!t)return '';
-  return panel('Cell-line heterozygous candidates','Quality-filtered variants',`<div class="table-scroll"><table><thead><tr><th>Cell line</th><th title="Quality-filtered, allele-matched variants before PAM filtering">Pre-PAM</th><th title="The same variants with a source PAM-targetable flag">Post-PAM</th></tr></thead><tbody>${t.cells.map(r=>`<tr><td>${esc(r.cell_line)}</td><td>${fmt(r.high_quality)}</td><td>${fmt(r.pam_high_quality)}</td></tr>`).join('')}</tbody></table></div>`,`<details><summary>Cell-line sources</summary>${t.cells.map(r=>sourceLink('track_'+r.cell_line,r.cell_line)).join(' / ')}</details>`);
+  const rows=t.cells.map(r=>`<tr><td>${esc(r.cell_line)}</td><td>${fmt(r.high_quality)}</td><td>${fmt(r.pam_high_quality)}</td></tr>`).join('');
+  const p47=g.library?.length?'<tr><td>p47 (positions only)</td><td>—</td><td>—</td></tr>':'';
+  return panel('Cell-line candidate evidence','Quality-filtered variants',`<div class="table-scroll"><table><thead><tr><th>Cell line</th><th title="Quality-filtered, allele-matched variants before PAM filtering">Pre-PAM</th><th title="The same variants with a source PAM-targetable flag">Post-PAM</th></tr></thead><tbody>${rows}${p47}</tbody></table></div>`,`<p class="hint">p47 provides position-only evidence; its alleles are unknown, so it is not included in heterozygous counts.</p><details><summary>Cell-line sources</summary>${t.cells.map(r=>sourceLink('track_'+r.cell_line,r.cell_line)).join(' / ')}${p47?` / ${sourceLink('library','p47 position records')}`:''}</details>`);
 }
 function mousePhenotypeTable(m,zygosity='all') {
   const rows=m.phenotypes.filter(r=>zygosity==='all'||r.zygosity===zygosity);
